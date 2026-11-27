@@ -2,62 +2,81 @@
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using Shoko.Plugin.Abstractions;
-using Shoko.Plugin.Abstractions.Attributes;
-using Shoko.Plugin.Abstractions.DataModels;
-using Shoko.Plugin.Abstractions.Events;
+using Shoko.Abstractions.Extensions;
+using Shoko.Abstractions.Metadata.Enums;
+using Shoko.Abstractions.Video;
+using Shoko.Abstractions.Video.Enums;
+using Shoko.Abstractions.Video.Relocation;
 
 namespace SubRenamer
 {
-    [RenamerID("SubRenamer")]
-    // ReSharper disable once UnusedType.Global
-    public class SubRenamer : IRenamer
+    public partial class SubRenamer : IRelocationProvider
     {
-        private readonly ILogger<SubRenamer> _logger;
-
+        private ILogger<SubRenamer>? _logger;
+        // ReSharper disable once InconsistentNaming
+        public Guid ID { get; } = new("1D36095B-6F4C-4224-AABA-B3041CEC6321");
         public string Name => "SubRenamer";
-        public string Description => "SubRenamer";
+        public string Description => "Simple file renamer";
         public bool SupportsMoving => true;
         public bool SupportsRenaming => true;
-
-        public SubRenamer(ILogger<SubRenamer> logger)
+        
+        public void Setup(IServiceProvider serviceProvider)
         {
-            _logger = logger;
+            _logger = serviceProvider.GetService<ILogger<SubRenamer>>();
+        }
+        
+        public RelocationResult GetPath(RelocationContext context)
+        {
+            try
+            {
+                var result = new RelocationResult
+                {
+                    ManagedFolder = GetImportFolder(context)
+                };
+                (result.Error, result.FileName) = GetFilename(context);
+                if (result.Error != null)
+                    return result;
+                (result.Error, result.Path) = GetDestination(context);
+                return result;
+            }
+            catch (Exception e)
+            {
+                return new RelocationResult { Error = new RelocationError(e.Message, e) };
+            }
         }
 
-        private (RelocationError, string) GetFilename(RelocationEventArgs args)
+        private (RelocationError?, string?) GetFilename(RelocationContext context)
         {
-            _logger.LogInformation("GetFilename");
+            _logger?.LogInformation("GetFilename");
 
             var finalName = "";
 
-            var extension = Path.GetExtension(args.File.FileName);
-            if (args.Series.Count == 0)
+            var extension = Path.GetExtension(context.File.FileName);
+            if (context.Series.Count == 0)
             {
-                args.Cancel = true;
                 return (new RelocationError("Anime not identified"), null);
             }
 
-            var anime = args.Series[0];
+            var anime = context.Series[0];
 
             var type = anime.Type;
-            if (args.Episodes.Count == 0)
+            if (context.Episodes.Count == 0)
             {
-                args.Cancel = true;
                 return (new RelocationError("Episode not identified"), null);
             }
 
-            var episode = args.Episodes[0];
+            var episode = context.Episodes[0];
 
             var isSpecial = episode.Type != EpisodeType.Episode;
 
             if (anime.EpisodeCounts.Episodes == 1 && !isSpecial)
             {
-                var title = episode.Titles.FirstOrDefault(t => t.Language == TitleLanguage.English)?.Title ??
-                            episode.Titles.FirstOrDefault(t => t.Language == TitleLanguage.Romaji)?.Title ?? "";
-                if (Regex.IsMatch(title, "Episode \\d+"))
-                    title = type == AnimeType.Movie ? "Complete Movie" : anime.PreferredTitle;
+                var title = episode.Titles.FirstOrDefault(t => t.Language == TitleLanguage.English)?.Value ??
+                            episode.Titles.FirstOrDefault(t => t.Language == TitleLanguage.Romaji)?.Value ?? "";
+                if (EpisodeRegex().IsMatch(title))
+                    title = type == AnimeType.Movie ? "Complete Movie" : anime.PreferredTitle?.Value;
 
                 finalName += title;
             }
@@ -67,8 +86,8 @@ namespace SubRenamer
                 if (isSpecial) prefix = episode.Type.ToString()[..1];
 
                 finalName += $"{prefix}{episode.EpisodeNumber.PadZeroes(anime.EpisodeCounts.Episodes)} - ";
-                var title = episode.Titles.FirstOrDefault(t => t.Language == TitleLanguage.English)?.Title ??
-                            episode.Titles.FirstOrDefault(t => t.Language == TitleLanguage.Romaji)?.Title ?? "";
+                var title = episode.Titles.FirstOrDefault(t => t.Language == TitleLanguage.English)?.Value ??
+                            episode.Titles.FirstOrDefault(t => t.Language == TitleLanguage.Romaji)?.Value ?? "";
 
                 finalName += title;
             }
@@ -77,25 +96,28 @@ namespace SubRenamer
 
             try
             {
-                groupName = args.Episodes[0].AnidbEpisode.VideoList[0].AniDB?.ReleaseGroup.ShortName;
+                groupName = context.Video.ReleaseInfo?.Group?.ShortName;
                 groupName = groupName != null ? $" [{groupName}]" : "";
             }
             catch
             {
-                _logger.LogInformation("Release group unknown");
+                _logger?.LogWarning("Release group unknown");
             }
 
             finalName += groupName;
 
             finalName = (finalName + extension).RemoveInvalidPathCharacters();
-            _logger.LogInformation("FinalName = {finalName}", finalName);
+            if (_logger?.IsEnabled(LogLevel.Information) != null)
+            {
+                _logger?.LogInformation("FinalName = {finalName}", finalName);
+            }
 
             return (null, finalName);
         }
 
-        private (RelocationError, string) GetDestination(RelocationEventArgs args)
+        private (RelocationError?, string?) GetDestination(RelocationContext args)
         {
-            _logger.LogInformation("GetDestination");
+            _logger?.LogInformation("GetDestination");
 
             /*
              * dropFolder\type\romajiName [year]
@@ -103,7 +125,6 @@ namespace SubRenamer
 
             if (args.Series.Count == 0)
             {
-                args.Cancel = true;
                 return (new RelocationError("Anime not identified"), null);
             }
 
@@ -113,49 +134,35 @@ namespace SubRenamer
             var type = anime.Type.ToString();
 
             // now we determine anime name to use
-            var romajiName = anime.PreferredTitle.RemoveInvalidPathCharacters();
+            var romajiName = anime.PreferredTitle?.Value.RemoveInvalidPathCharacters();
 
             // and finally year
             var year = anime.AirDate.HasValue ? anime.AirDate.Value.Year.ToString() : "";
 
             var finalDest = Path.Combine(type,
                 string.IsNullOrEmpty(year) ? $"{romajiName}" : $"{romajiName} [{year}]");
-            _logger.LogInformation("FinalDest = {finalDest}", finalDest);
+            if (_logger?.IsEnabled(LogLevel.Information) != null)
+            {
+                _logger?.LogInformation("FinalDest = {finalDest}", finalDest);
+            }
 
             return (null, finalDest);
         }
 
-        private IImportFolder GetImportFolder(RelocationEventArgs args)
+        private IManagedFolder GetImportFolder(RelocationContext context)
         {
             var dropFolder =
-                args.AvailableFolders.FirstOrDefault(a => a.DropFolderType.HasFlag(DropFolderType.Destination));
+                context.AvailableFolders.FirstOrDefault(a => a.DropFolderType.HasFlag(DropFolderType.Destination));
             if (dropFolder != null) return dropFolder;
 
-            _logger.LogError(
+            _logger?.LogError(
                 "No import folders configured as drop source, picking first import folder as destination.");
-            dropFolder = args.AvailableFolders[0];
+            dropFolder = context.AvailableFolders[0];
 
             return dropFolder;
         }
-
-        public RelocationResult GetNewPath(RelocationEventArgs args)
-        {
-            try
-            {
-                var result = new RelocationResult
-                {
-                    DestinationImportFolder = GetImportFolder(args)
-                };
-                (result.Error, result.FileName) = GetFilename(args);
-                if (result.Error != null)
-                    return result;
-                (result.Error, result.Path) = GetDestination(args);
-                return result;
-            }
-            catch (Exception e)
-            {
-                return new RelocationResult { Error = new RelocationError(e.Message, e) };
-            }
-        }
+        
+        [GeneratedRegex("Episode \\d+")]
+        private static partial Regex EpisodeRegex();
     }
 }
