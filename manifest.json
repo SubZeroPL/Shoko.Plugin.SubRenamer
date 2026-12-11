@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/ShokoAnime/ShokoServer/refs/heads/master/Shoko.BuildTools/manifest.schema.json",
+  "id": "1d36095b-6f4c-4224-aaba-b3041cec6321",
+  "name": "SubRenamer",
+  "overview": "Simple file renamer.",
+  "authors": "SubZeroPL",
+  "repository_url": "https://github.com/SubZeroPL/Shoko.Plugins.SubRenamer",
+  "tags": [
+    "relocator",
+    "renamer"
+  ],
+  "thumbnail_url": "",
+  "icon_url": "",
+  "is_meta": false,
+  "releases": []
+}
