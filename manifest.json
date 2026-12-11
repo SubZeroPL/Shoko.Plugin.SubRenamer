@@ -7,12 +7,31 @@
   "repository_url": "https://github.com/SubZeroPL/Shoko.Plugins.SubRenamer",
   "tags": [
     "relocator",
+    "relocation-provider",
     "renamer"
   ],
   "thumbnail_url": "",
   "icon_url": "",
   "is_meta": false,
   "releases": [
+    {
+      "version": "1.2.2",
+      "tag": "v1.2.2",
+      "released_at": "2026-12-11T15:08:12.0775195Z",
+      "channel": "Stable",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.1",
+          "url": "https://github.com/SubZeroPL/Shoko.Plugin.SubRenamer/releases/download/v1.2.2/plugin.zip",
+          "checksum": "sha256:f8a56ca68bbd0ce435f277bedd38d0f830357b34222e841e15cbfde7d41a08a6",
+          "packed_size": 35884,
+          "unpacked_size": 54808
+        }
+      ]
+    },
     {
       "version": "1.2.1",
       "tag": "v1.2.1",
