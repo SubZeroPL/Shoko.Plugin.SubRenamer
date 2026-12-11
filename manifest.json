@@ -12,5 +12,24 @@
   "thumbnail_url": "",
   "icon_url": "",
   "is_meta": false,
-  "releases": []
+  "releases": [
+    {
+      "version": "1.2.1",
+      "tag": "v1.2.1",
+      "released_at": "2026-12-11T11:00:56.7882305Z",
+      "channel": "Stable",
+      "is_meta": false,
+      "dependencies": [],
+      "archives": [
+        {
+          "runtime": "any",
+          "abstraction": "6.0.1",
+          "url": "https://github.com/SubZeroPL/Shoko.Plugin.SubRenamer/releases/download/v1.2.1/plugin.zip",
+          "checksum": "sha256:f22da8a153b75725cbb20d2f681f99bfb7c5907d3ae36074f21b850bf80884ec",
+          "packed_size": 195160,
+          "unpacked_size": 407243
+        }
+      ]
+    }
+  ]
 }
