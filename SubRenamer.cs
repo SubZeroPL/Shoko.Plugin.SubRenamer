@@ -12,21 +12,36 @@ using Shoko.Abstractions.Video.Relocation;
 
 namespace SubRenamer
 {
+    /// <summary>
+    /// 
+    /// </summary>
     public partial class SubRenamer : IRelocationProvider
     {
         private ILogger<SubRenamer>? _logger;
         // ReSharper disable once InconsistentNaming
+        /// <summary>
+        /// 
+        /// </summary>
         public Guid ID { get; } = new("1D36095B-6F4C-4224-AABA-B3041CEC6321");
+
+        /// <inheritdoc />
         public string Name => "SubRenamer";
+
+        /// <inheritdoc />
         public string Description => "Simple file renamer";
+
+        /// <inheritdoc />
         public bool SupportsMoving => true;
+
+        /// <inheritdoc />
         public bool SupportsRenaming => true;
         
         public void Setup(IServiceProvider serviceProvider)
         {
             _logger = serviceProvider.GetService<ILogger<SubRenamer>>();
         }
-        
+
+        /// <inheritdoc />
         public RelocationResult GetPath(RelocationContext context)
         {
             try
