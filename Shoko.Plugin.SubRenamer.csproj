@@ -4,7 +4,7 @@
         <TargetFramework>net10.0</TargetFramework>
         <Authors>SubZero</Authors>
         <PackageVersion>1.2.1</PackageVersion>
-        <Title>SubRenamer</Title>
+        <Title>Shoko.Plugin.SubRenamer</Title>
         <PackageProjectUrl>https://github.com/SubZeroPL/Shoko.Plugin.SubRenamer</PackageProjectUrl>
         <RepositoryUrl>https://github.com/SubZeroPL/Shoko.Plugin.SubRenamer</RepositoryUrl>
         <AssemblyVersion>1.2.1</AssemblyVersion>
@@ -15,6 +15,7 @@
         <PluginName>SubRenamer</PluginName>
         <EnableDynamicLoading>true</EnableDynamicLoading>
         <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <AssemblyName>Shoko.Plugin.SubRenamer</AssemblyName>
     </PropertyGroup>
     
     <ItemGroup>
