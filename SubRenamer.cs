@@ -2,7 +2,6 @@
 using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Shoko.Abstractions.Extensions;
 using Shoko.Abstractions.Metadata.Enums;
@@ -10,14 +9,13 @@ using Shoko.Abstractions.Video;
 using Shoko.Abstractions.Video.Enums;
 using Shoko.Abstractions.Video.Relocation;
 
-namespace SubRenamer
+namespace Shoko.Plugin.SubRenamer
 {
     /// <summary>
     /// 
     /// </summary>
-    public partial class SubRenamer : IRelocationProvider
+    public partial class SubRenamer(ILogger<SubRenamer> logger) : IRelocationProvider
     {
-        private ILogger<SubRenamer>? _logger;
         // ReSharper disable once InconsistentNaming
         /// <summary>
         /// 
@@ -36,15 +34,6 @@ namespace SubRenamer
         /// <inheritdoc />
         public bool SupportsRenaming => true;
         
-        /// <summary>
-        /// Plugin initialization
-        /// </summary>
-        /// <param name="serviceProvider"></param>
-        public void Setup(IServiceProvider serviceProvider)
-        {
-            _logger = serviceProvider.GetService<ILogger<SubRenamer>>();
-        }
-
         /// <inheritdoc />
         public RelocationResult GetPath(RelocationContext context)
         {
@@ -68,7 +57,7 @@ namespace SubRenamer
 
         private (RelocationError?, string?) GetFilename(RelocationContext context)
         {
-            _logger?.LogInformation("GetFilename");
+            logger.LogInformation("GetFilename");
 
             var finalName = "";
 
@@ -120,15 +109,15 @@ namespace SubRenamer
             }
             catch
             {
-                _logger?.LogWarning("Release group unknown");
+                logger.LogWarning("Release group unknown");
             }
 
             finalName += groupName;
 
             finalName = (finalName + extension).RemoveInvalidPathCharacters();
-            if (_logger?.IsEnabled(LogLevel.Information) != null)
+            if (logger.IsEnabled(LogLevel.Information))
             {
-                _logger?.LogInformation("FinalName = {finalName}", finalName);
+                logger.LogInformation("FinalName = {finalName}", finalName);
             }
 
             return (null, finalName);
@@ -136,7 +125,7 @@ namespace SubRenamer
 
         private (RelocationError?, string?) GetDestination(RelocationContext args)
         {
-            _logger?.LogInformation("GetDestination");
+            logger.LogInformation("GetDestination");
 
             /*
              * dropFolder\type\romajiName [year]
@@ -160,9 +149,9 @@ namespace SubRenamer
 
             var finalDest = Path.Combine(type,
                 string.IsNullOrEmpty(year) ? $"{romajiName}" : $"{romajiName} [{year}]");
-            if (_logger?.IsEnabled(LogLevel.Information) != null)
+            if (logger.IsEnabled(LogLevel.Information))
             {
-                _logger?.LogInformation("FinalDest = {finalDest}", finalDest);
+                logger.LogInformation("FinalDest = {finalDest}", finalDest);
             }
 
             return (null, finalDest);
@@ -174,7 +163,7 @@ namespace SubRenamer
                 context.AvailableFolders.FirstOrDefault(a => a.DropFolderType.HasFlag(DropFolderType.Destination));
             if (dropFolder != null) return dropFolder;
 
-            _logger?.LogError(
+            logger.LogError(
                 "No import folders configured as drop source, picking first import folder as destination.");
             dropFolder = context.AvailableFolders[0];
 
