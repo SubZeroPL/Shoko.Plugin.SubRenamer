@@ -27,9 +27,9 @@ jobs:
       run: echo "version=$((Select-Xml -Path .\$( $env:PROJECT_NAME ).csproj -XPath '/Project/PropertyGroup/AssemblyVersion').Node.InnerXML)" >> $env:GITHUB_OUTPUT
       shell: pwsh
     - name: Install dependencies
-      run: dotnet restore
+      run: dotnet restore ${{ env.PROJECT_NAME }}.csproj
     - name: Build
-      run: dotnet build --configuration Release --no-restore
+      run: dotnet build --configuration Release --no-restore ${{ env.PROJECT_NAME }}.csproj
     - name: Install shoko-tools
       run: dotnet tool install --global Shoko.BuildTools
     - name: Publish plugin

@@ -36,6 +36,10 @@ namespace SubRenamer
         /// <inheritdoc />
         public bool SupportsRenaming => true;
         
+        /// <summary>
+        /// Plugin initialization
+        /// </summary>
+        /// <param name="serviceProvider"></param>
         public void Setup(IServiceProvider serviceProvider)
         {
             _logger = serviceProvider.GetService<ILogger<SubRenamer>>();
